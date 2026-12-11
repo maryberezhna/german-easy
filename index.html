@@ -482,7 +482,7 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 .rm-t{display:flex;align-items:center;gap:12px;font-weight:700}.rm-t input{min-height:44px;padding:4px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:600 17px/1 "Onest",system-ui,sans-serif}
 .rm-b{display:grid;gap:8px}.rm-b .btn{min-height:52px;font-size:17px}.rm-b .btn[aria-disabled]{opacity:.4;pointer-events:none}.fnote .rm-n{font-size:14px;color:var(--muted)}
 .rm-open{justify-self:center;min-height:44px;padding:4px 8px;border:0;background:none;color:var(--ink);font:600 15px/1.2 "Onest",system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
-.sp{display:flex;gap:18px;align-items:center;margin-top:4px}.sp-b{flex:1;display:grid;gap:10px}.fnote .sp .go{margin-top:0}
+.sp{display:flex;gap:18px;align-items:center;margin-top:4px}.sp-b{flex:1;display:grid;gap:14px}.sp-pp{justify-self:start;display:inline-block;line-height:0;padding:8px 10px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line)}.sp-pp:hover{box-shadow:0 0 0 2px var(--line)}.sp-pp:focus-visible{outline:3px solid var(--blue);outline-offset:3px}.sp-pp img{display:block}.fnote .sp .go{margin-top:0}
 .pp-qr{margin:0;display:grid;gap:6px;justify-items:center;flex:none}.pp-qr svg{display:block;width:112px;height:112px;padding:8px;background:#fff;border-radius:10px}.pp-qr figcaption{font-size:13px;color:var(--muted)}
 @media (max-width:700px),(pointer:coarse){.pp-qr{display:none}}
 /* 11.12 вкладка «Написати нам» */
@@ -605,7 +605,7 @@ function supportNote(href) {
     document.body.appendChild(d);
   }
   const go = l ? `${verbOf(l)} урок ${esc(l.n)}` : 'Почати урок';
-  d.innerHTML = `<div class="fnote-in"><button type="button" class="fnote-x" data-fn="x" aria-label="Закрити">×</button><h2 id="fnote-h">Курс безкоштовний</h2><p id="fnote-p">Якщо він вам подобається і дає результат, підтримайте нас будь-якою сумою — карткою або через PayPal.</p><div class="sp"><div class="sp-b"><a class="btn go sp-pp" data-fn="pp" data-href="${esc(href)}" href="${esc(PP_URL)}" target="_blank" rel="noopener noreferrer">Підтримати&nbsp;<span aria-hidden="true">→</span></a><button type="button" class="btn ghost go" data-fn="next" data-href="${esc(href)}">${go}&nbsp;<span aria-hidden="true">↓</span></button></div><figure class="pp-qr" aria-hidden="true">${PP_QR}<figcaption>або скануй телефоном</figcaption></figure></div></div>`;
+  d.innerHTML = `<div class="fnote-in"><button type="button" class="fnote-x" data-fn="x" aria-label="Закрити">×</button><h2 id="fnote-h">Курс безкоштовний</h2><p id="fnote-p">Якщо він вам подобається і дає результат, підтримайте нас будь-якою сумою — карткою або через PayPal.</p><div class="sp"><div class="sp-b"><a class="sp-pp" data-fn="pp" data-href="${esc(href)}" href="${esc(PP_URL)}" target="_blank" rel="noopener noreferrer"><img src="https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif" width="147" height="47" alt="Підтримати через PayPal"></a><button type="button" class="btn go" data-fn="next" data-href="${esc(href)}">${go}&nbsp;<span aria-hidden="true">↓</span></button></div><figure class="pp-qr" aria-hidden="true">${PP_QR}<figcaption>або скануй телефоном</figcaption></figure></div></div>`;
   d.showModal(); d.querySelector('[data-fn=next]').focus(); ppLoad();
 }
 /* PayPal Donate SDK (https://developer.paypal.com/sdk/donate/): the donation opens in a PayPal

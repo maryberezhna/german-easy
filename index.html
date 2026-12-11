@@ -413,6 +413,9 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 .sdoor{z-index:10}.sdoor .vs{display:none}
 .hero2 .today{border-radius:var(--rad)}
 @media(max-width:760px){.sdoor{padding:0 14px}.sdoor .vb,.sdoor .lvc{display:none}.sdoor .vs{display:inline}}
+/* 11.12: «Почати урок» у смузі закладок пульсує (крім reduced motion і наведення) */
+@keyframes sdPulse{0%{box-shadow:-20px 0 14px -6px var(--fold),0 0 0 0 color-mix(in srgb,var(--coral) 60%,transparent)}70%{box-shadow:-20px 0 14px -6px var(--fold),0 0 0 10px color-mix(in srgb,var(--coral) 0%,transparent)}100%{box-shadow:-20px 0 14px -6px var(--fold),0 0 0 0 color-mix(in srgb,var(--coral) 0%,transparent)}}
+@media (prefers-reduced-motion:no-preference){.sdoor{animation:sdPulse 2s ease-out infinite}.sdoor:hover,.sdoor:focus-visible{animation:none}}
 .pg{min-height:calc(100vh - var(--bandh) - var(--m))}
 /* 11.12 «чи раціонально використовується місце»: on wide screens the lesson uses the width; prose keeps short lines, word cards get wide enough for one-line translations */
 .lpage{max-width:1560px}
@@ -448,6 +451,13 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 @keyframes fnIn{from{opacity:0;transform:translateY(8px)}}
 .fnote-c{font-size:18px;margin-top:2px}.fnote-c input{margin-top:2px}
 .fnote .go:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.rm-d{border:0;margin:0;padding:0;min-width:0}.rm-d legend{padding:0;margin-bottom:8px;font-weight:700}.rm-d div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.rm-d label{position:relative}.rm-d input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.rm-d span{display:grid;place-items:center;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700;font-size:15px}
+.rm-d input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}.rm-d input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.rm-t{display:flex;align-items:center;gap:12px;font-weight:700}.rm-t input{min-height:44px;padding:4px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:600 17px/1 "Onest",system-ui,sans-serif}
+.rm-b{display:grid;gap:8px}.rm-b .btn{min-height:52px;font-size:17px}.rm-b .btn[aria-disabled]{opacity:.4;pointer-events:none}.fnote .rm-n{font-size:14px;color:var(--muted)}
+.rm-open{justify-self:center;min-height:44px;padding:4px 8px;border:0;background:none;color:var(--ink);font:600 15px/1.2 "Onest",system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .pp{display:flex;gap:20px;align-items:center;justify-content:space-between;max-width:560px;margin-top:24px;padding:16px 18px;border-radius:14px;background:color-mix(in srgb,var(--coral) 9%,transparent)}
 .pp-t{display:grid;gap:12px;justify-items:start}.pp p{margin:0;font-size:16px;font-weight:700;text-wrap:balance}
 .pp .btn{min-height:48px;font-size:17px;font-weight:800;background:var(--bg)}
@@ -552,6 +562,50 @@ document.addEventListener('submit', async e => {
   } catch (er) { s.textContent = 'Не вдалося надіслати. Спробуй ще раз трохи пізніше.'; }
   b.disabled = false;
 });
+/* 11.12: нагадування про заняття — повторювана подія в календар: файл .ics (iPhone, Mac, Outlook) або Google Календар. */
+const RM_SITE = 'https://german-easy.online/';
+const RM_DAYS = [['MO', 'Пн'], ['TU', 'Вт'], ['WE', 'Ср'], ['TH', 'Чт'], ['FR', 'Пт'], ['SA', 'Сб'], ['SU', 'Нд']];
+function rmGet() { try { const r = JSON.parse(localStorage.getItem('de-a1a2-remind')); if (r && Array.isArray(r.d)) return r; } catch (e) {} return { d: ['MO', 'WE', 'FR'], t: '19:00' }; }
+function rmBuild() {
+  const d = $('#rm'), days = [...d.querySelectorAll('[name=rmd]:checked')].map(x => x.value), t = d.querySelector('#rm-t').value || '19:00';
+  try { localStorage.setItem('de-a1a2-remind', JSON.stringify({ d: days, t })); } catch (e) {}
+  const ics = d.querySelector('#rm-ics'), g = d.querySelector('#rm-g');
+  if (!days.length) { [ics, g].forEach(a => { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }); return; }
+  const [hh, mm] = t.split(':').map(Number), wd = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  const s = new Date(); s.setHours(hh, mm, 0, 0);
+  while (!(days.includes(wd[s.getDay()]) && s > Date.now())) s.setDate(s.getDate() + 1);
+  const e = new Date(s.getTime() + 40 * 60000), p = n => String(n).padStart(2, '0');
+  const f = x => `${x.getFullYear()}${p(x.getMonth() + 1)}${p(x.getDate())}T${p(x.getHours())}${p(x.getMinutes())}00`;
+  const rule = 'FREQ=WEEKLY;BYDAY=' + days.join(','), title = 'Німецька: урок', desc = 'Зошит, ручка і до 40 хв. Наступний урок: ' + RM_SITE;
+  const tx = v => v.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,');
+  const fold = line => { const te = new TextEncoder(); let out = '', n = 0; for (const ch of line) { const b = te.encode(ch).length; if (n + b > 73) { out += '\r\n '; n = 1; } out += ch; n += b; } return out; };
+  const cal = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nimetska.prosto//uk', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@german-easy.online`, 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''),
+    'DTSTART:' + f(s), 'DTEND:' + f(e), 'RRULE:' + rule, 'SUMMARY:' + tx(title), 'DESCRIPTION:' + tx(desc), 'URL:' + RM_SITE,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tx(title), 'TRIGGER:-PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  ics.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(cal);
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (er) {}
+  g.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + f(s) + '/' + f(e)
+    + (tz ? '&ctz=' + encodeURIComponent(tz) : '') + '&recur=' + encodeURIComponent('RRULE:' + rule) + '&details=' + encodeURIComponent(desc);
+  [ics, g].forEach(a => a.removeAttribute('aria-disabled'));
+}
+function openRemind() {
+  let d = $('#rm');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'rm'; d.className = 'fnote rm'; d.setAttribute('aria-labelledby', 'rm-h');
+    d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('[data-rm=x]')) d.close(); });
+    d.addEventListener('change', rmBuild); d.addEventListener('input', rmBuild);
+    document.body.appendChild(d);
+  }
+  const r = rmGet();
+  d.innerHTML = `<div class="fnote-in"><button type="button" class="fnote-x" data-rm="x" aria-label="Закрити">×</button><h2 id="rm-h">Нагадування про заняття</h2>
+  <fieldset class="rm-d"><legend>Дні</legend><div>${RM_DAYS.map(([v, l]) => `<label><input type="checkbox" name="rmd" value="${v}"${r.d.includes(v) ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
+  <label class="rm-t">Час <input type="time" id="rm-t" value="${esc(r.t || '19:00')}"></label>
+  <div class="rm-b"><a class="btn go" id="rm-ics" download="nimetska-prosto.ics">Додати в календар</a><a class="btn ghost" id="rm-g" target="_blank" rel="noopener noreferrer">Google Календар</a></div>
+  <p class="rm-n">«Додати в календар» — для iPhone, Mac і Outlook. На Android обирай Google Календар.</p></div>`;
+  rmBuild(); d.showModal(); d.querySelector('[name=rmd]').focus();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-remind]')) { e.preventDefault(); openRemind(); } });
 // Support via PayPal, shown at the end of every lesson (not before the first one: value first).
 // The donation page itself offers 1 / 5 / 10 $ or another sum, one-time, monthly or yearly.
 // Empty PP_URL hides the block. PP_QR is the same link as a QR code, for desktop (scan with the phone).
@@ -691,7 +745,7 @@ function renderHome() {
   const view = [
     () => {
       const mine = lv(pk.level);
-      return `<div class="frame"><p class="eyebrow hook">Тобі треба зошит, ручка і трошки твого часу</p><h1>Німецька <span style="white-space:nowrap">A1–A2</span> <em>з&nbsp;нуля</em></h1></div>
+      return `<div class="frame"><p class="eyebrow hook">Тобі треба зошит, ручка, трошки простору і твого часу</p><h1>Німецька <span style="white-space:nowrap">A1–A2</span> <em>з&nbsp;нуля</em></h1></div>
     <div class="hero2"><div><p class="lead">Для тих, хто втомився від складних порталів для вивчення німецької, безкінечних відео і постійного клікання по вправах.</p>
       <ul class="facts"><li><b>Вивчай прямо зараз</b> і дуже просто.</li><li>Це крута і проста <b>база сучасної німецької розмовної мови</b>.</li><li><b>Додаткові ресурси й посилання</b> надаємо в кінці кожного уроку.</li></ul></div>
     <section class="today" aria-labelledby="today-h"><h2 id="today-h">Що проходимо сьогодні?</h2>
@@ -702,6 +756,7 @@ function renderHome() {
       </div></div>
       ${pk.grammar ? `<p class="gram"><b>Граматика:</b> ${esc(pk.grammar.title)}</p>` : ''}
       <a class="btn go" href="#lesson-${esc(pk.id)}">${verbOf(pk)} урок ${esc(pk.n)} <span aria-hidden="true">↓</span></a>
+      <button type="button" class="rm-open" data-remind>Нагадування в календар</button>
     </section></div>`;
     },
     () => `<div class="frame"><h2>Чому цей курс</h2></div>
@@ -710,7 +765,7 @@ function renderHome() {
       <li><span class="num">1</span><p><b>Структурований і зрозумілий</b>Від першого слова до A2.</p></li>
       <li><span class="num">2</span><p><b>Починаєш прямо зараз</b>Обираєш урок — і вчиш.</p></li>
       <li><span class="num">3</span><p><b>Словник до кожного уроку</b>Понад 1&nbsp;300 слів з артиклем і прикладом.</p></li>
-      <li><span class="num">4</span><p><b>Читаєш, кажеш — перевіряєш</b>Сторінка чує, які слова вийшли.</p></li>
+      <li><span class="num">4</span><p><b>Читаєш і кажеш уголос</b>Кожну репліку можна послухати й повторити.</p></li>
       <li><span class="num">5</span><p><b>Пишеш нові речення</b>У зошит, а потім звіряєш зі зразком.</p></li>
       <li><span class="num">6</span><p><b>Одна тема — одна ситуація</b>30–40 хвилин на урок.</p></li>
     </ol>`,
@@ -762,7 +817,7 @@ function stepNav(l) {
   const fwd = s === 0 ? `<button class="btn" type="button" data-act="words-done">Далі: читаю й кажу${dn}</button>`
     : s === 1 ? `<button class="btn" type="button" data-act="speak-done">Далі: пишу${dn}</button>`
     : s === 2 ? `<button class="btn" type="button" data-act="write-done">Далі: фразеологізми й ресурси${dn}</button>`
-    : (nx ? `<a class="btn" href="#lesson-${esc(nx.id)}">Наступний урок: ${esc(nx.level)} · ${esc(nx.n)}. ${esc(nx.title)} <span aria-hidden="true">→</span></a>` : '') + `<a class="btn ghost" href="#plan">До плану курсу</a>`;
+    : (nx ? `<a class="btn" href="#lesson-${esc(nx.id)}">Наступний урок: ${esc(nx.level)} · ${esc(nx.n)}. ${esc(nx.title)} <span aria-hidden="true">→</span></a>` : '') + `<a class="btn ghost" href="#plan">До плану курсу</a><button class="btn ghost" type="button" data-remind>Нагадування в календар</button>`;
   return `<nav class="lnav" aria-label="Далі в уроці">${fwd}${back}</nav>`;
 }
 function renderStep() {
@@ -814,7 +869,6 @@ function stepSpeak(l) {
   const hasMic = !!dict && !dictDenied, showUk = !!state.showUk.all;
   return `<h2>Читаю й кажу</h2>
   <p>Послухай репліку і прочитай її вголос.${hasMic ? ' Натисни мікрофон — сторінка покаже, які слова почула. Натисни ще раз, щоб зупинити.' : ''}</p>
-  ${hasMic ? '' : `<p class="note">Перевірка вимови мікрофоном працює в Chrome і в застосунку Claude для компʼютера.</p>`}
   <div class="row"><button class="btn ghost sm" type="button" data-act="say-all">${IC.spk} Весь діалог</button>${speedSeg()}<button class="btn ghost sm" type="button" data-act="uk-all" aria-pressed="${showUk}">${showUk ? 'Сховати переклад' : 'Показати переклад'}</button></div>
   <ol class="lines">${l.dialogue.map((ln, i) => {
     const rec = live.i === i && live.listening;

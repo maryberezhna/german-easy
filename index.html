@@ -448,9 +448,9 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 @keyframes fnIn{from{opacity:0;transform:translateY(8px)}}
 .fnote-c{font-size:18px;margin-top:2px}.fnote-c input{margin-top:2px}
 .fnote .go:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
-.fnote-pp{display:grid;gap:10px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--coral) 9%,transparent)}.fnote-pp[hidden]{display:none}
-.fnote .fnote-pp p{font-size:16px;font-weight:700;text-wrap:balance}.fnote-pp div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.fnote-pp .btn{min-height:48px;padding:6px 10px;font-size:18px;font-weight:800;background:var(--bg)}.fnote-pp .btn[aria-disabled]{cursor:not-allowed}
+.pp{display:grid;gap:10px;max-width:560px;margin-top:24px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--coral) 9%,transparent)}
+.pp p{margin:0;font-size:16px;font-weight:700;text-wrap:balance}.pp div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pp .btn{min-height:48px;padding:6px 10px;font-size:18px;font-weight:800;background:var(--bg)}.pp .btn[aria-disabled]{cursor:not-allowed}
 /* 11.12 вкладка «Написати нам» */
 .wr{display:grid;gap:8px;max-width:640px;margin-top:6px}
 .wr-l{font-weight:600;font-size:16px;margin-top:10px}.wr-o{font-weight:400;font-size:14px;color:var(--muted)}
@@ -530,7 +530,7 @@ function freeNote(href) {
     d.addEventListener('click', ev => { if (ev.target === d) d.close(); });
     document.body.appendChild(d);
   }
-  d.innerHTML = `<div class="fnote-in"><button type="button" class="fnote-x" data-fn="x" aria-label="Закрити">×</button><h2 id="fnote-h">Курс безкоштовний</h2><p id="fnote-p">Але якщо він вам сподобається і дійсно матиме результати, ви підтримаєте нас будь-якою сумою.</p><label class="c-in fnote-c"><input type="checkbox" id="fnote-ok"><span>Обіцяю</span></label>${ppHTML()}<button type="button" class="btn go" data-fn="go" disabled data-href="${esc(href)}">${l ? `${verbOf(l)} урок ${esc(l.n)}` : 'Почати урок'} <span aria-hidden="true">↓</span></button></div>`;
+  d.innerHTML = `<div class="fnote-in"><button type="button" class="fnote-x" data-fn="x" aria-label="Закрити">×</button><h2 id="fnote-h">Курс безкоштовний</h2><p id="fnote-p">Але якщо він вам сподобається і дійсно матиме результати, ви підтримаєте нас будь-якою сумою.</p><label class="c-in fnote-c"><input type="checkbox" id="fnote-ok"><span>Обіцяю</span></label><button type="button" class="btn go" data-fn="go" disabled data-href="${esc(href)}">${l ? `${verbOf(l)} урок ${esc(l.n)}` : 'Почати урок'} <span aria-hidden="true">↓</span></button></div>`;
   d.showModal(); d.querySelector('#fnote-ok').focus();
 }
 /* 11.12: «Почати урок» у вікні працює лише після галочки «Обіцяю» */
@@ -550,17 +550,18 @@ document.addEventListener('submit', async e => {
   } catch (er) { s.textContent = 'Не вдалося надіслати. Спробуй ще раз трохи пізніше.'; }
   b.disabled = false;
 });
-// Monthly support via PayPal: paste the three subscription links (PayPal Business → Subscriptions → plan → share link).
+// Support via PayPal, shown at the end of every lesson (not before the first one: value first).
+// Paste three links: PayPal.Me with amount (…/1USD) or monthly plans (…subscribe?plan_id=P-…).
 // While any link is empty, the block is hidden on the live site.
 const PP = { 1: '', 5: '', 10: '' };
 const PP_ON = Object.values(PP).every(Boolean) || !!window.claude;
 function ppHTML() {
   if (!PP_ON) return '';
-  return `<div class="fnote-pp" id="fnote-pp" hidden><p>Підтримати щомісяця через PayPal</p><div>${Object.keys(PP).map(k => PP[k]
+  return `<div class="pp"><p>${/paypal\.me\//i.test(PP[1]) ? 'Підтримати через PayPal' : 'Підтримати щомісяця через PayPal'}</p><div>${Object.keys(PP).map(k => PP[k]
     ? `<a class="btn ghost" href="${esc(PP[k])}" target="_blank" rel="noopener noreferrer">${k}&nbsp;$</a>`
     : `<a class="btn ghost" role="link" aria-disabled="true" title="Посилання PayPal ще не додано">${k}&nbsp;$</a>`).join('')}</div></div>`;
 }
-document.addEventListener('change', e => { if (e.target.id !== 'fnote-ok') return; const g = document.querySelector('#fnote [data-fn=go]'); if (g) g.disabled = !e.target.checked; const pp = document.querySelector('#fnote-pp'); if (pp) pp.hidden = !e.target.checked; });
+document.addEventListener('change', e => { if (e.target.id !== 'fnote-ok') return; const g = document.querySelector('#fnote [data-fn=go]'); if (g) g.disabled = !e.target.checked; });
 document.addEventListener('click', e => {
   const f = e.target.closest && e.target.closest('[data-fn]');
   if (f) { e.stopPropagation(); const d = $('#fnote'); d.close(); if (f.dataset.fn === 'go') { P.fn = Date.now(); P.pay = { on: true, t: P.fn }; save(); location.hash = f.dataset.href; } return; }
@@ -753,7 +754,7 @@ function renderLesson() {
 function stepEnd(l) {
   return `<p class="eyebrow">Урок ${esc(l.n)} · ${isDone(l.id) ? 'пройдено ✓' : 'кінець уроку'}</p>
   ${idiomsHTML(l)}${resourcesHTML(l)}
-  <p class="nb" style="margin-top:28px"><b>У зошиті тепер</b>Словник теми, фрази з діалогу, диктант і твої речення.</p>`;
+  <p class="nb" style="margin-top:28px"><b>У зошиті тепер</b>Словник теми, фрази з діалогу, диктант і твої речення.</p>${ppHTML()}`;
 }
 function stepNav(l) {
   const s = state.step, all = lessonsAll(), nx = all[all.indexOf(l) + 1], dn = ' <span aria-hidden="true">↓</span>';

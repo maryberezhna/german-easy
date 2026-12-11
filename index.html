@@ -438,6 +438,8 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 .fnote-x:hover{background:var(--line);color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.fnote[open]{animation:fnIn .18s ease-out}}
 @keyframes fnIn{from{opacity:0;transform:translateY(8px)}}
+.fnote-c{font-size:18px;margin-top:2px}.fnote-c input{margin-top:2px}
+.fnote .go:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
 </style>
 </head>
 <body>
@@ -508,12 +510,14 @@ function freeNote(href) {
     d.addEventListener('click', ev => { if (ev.target === d) d.close(); });
     document.body.appendChild(d);
   }
-  d.innerHTML = `<div class="fnote-in"><button type="button" class="fnote-x" data-fn="x" aria-label="Закрити">×</button><h2 id="fnote-h">Курс безкоштовний</h2><p id="fnote-p">Але якщо він вам сподобається і дійсно матиме результати, ви підтримаєте нас будь-якою сумою.</p><button type="button" class="btn go" data-fn="go" data-href="${esc(href)}">${l ? `${verbOf(l)} урок ${esc(l.n)}` : 'Почати урок'} <span aria-hidden="true">↓</span></button></div>`;
-  d.showModal(); d.querySelector('[data-fn=go]').focus();
+  d.innerHTML = `<div class="fnote-in"><button type="button" class="fnote-x" data-fn="x" aria-label="Закрити">×</button><h2 id="fnote-h">Курс безкоштовний</h2><p id="fnote-p">Але якщо він вам сподобається і дійсно матиме результати, ви підтримаєте нас будь-якою сумою.</p><label class="c-in fnote-c"><input type="checkbox" id="fnote-ok"><span>Обіцяю</span></label><button type="button" class="btn go" data-fn="go" disabled data-href="${esc(href)}">${l ? `${verbOf(l)} урок ${esc(l.n)}` : 'Почати урок'} <span aria-hidden="true">↓</span></button></div>`;
+  d.showModal(); d.querySelector('#fnote-ok').focus();
 }
+/* 11.12: «Почати урок» у вікні працює лише після галочки «Обіцяю» */
+document.addEventListener('change', e => { if (e.target.id !== 'fnote-ok') return; const g = document.querySelector('#fnote [data-fn=go]'); if (g) g.disabled = !e.target.checked; });
 document.addEventListener('click', e => {
   const f = e.target.closest && e.target.closest('[data-fn]');
-  if (f) { e.stopPropagation(); const d = $('#fnote'); d.close(); if (f.dataset.fn === 'go') { P.fn = Date.now(); save(); location.hash = f.dataset.href; } return; }
+  if (f) { e.stopPropagation(); const d = $('#fnote'); d.close(); if (f.dataset.fn === 'go') { P.fn = Date.now(); P.pay = { on: true, t: P.fn }; save(); location.hash = f.dataset.href; } return; }
   if (P.fn) return;
   const a = e.target.closest && e.target.closest('a[href^="#lesson-"]');
   if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

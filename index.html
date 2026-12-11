@@ -466,6 +466,7 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 @media (prefers-reduced-motion:no-preference){.fnote[open]{animation:fnIn .18s ease-out}}
 @keyframes fnIn{from{opacity:0;transform:translateY(8px)}}
 .fnote-c{font-size:18px;margin-top:2px}.fnote-c input{margin-top:2px}
+.uf{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.fnote .uf .go{width:auto;flex:1;margin-top:0}.uf .sp-next{margin-top:0;min-height:54px;padding:0 28px;font-size:18px;justify-self:auto}
 .fnote .go:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
 /* 11.12 phone: brand and theme button in one row, progress meter (if any) on its own row below */
 @media (max-width:760px){.bt-r{display:contents}.bar-top .brand{order:0}.bt-r>:not(.meter){order:1;margin-left:auto}.bar-top .meter{order:2;flex:1 1 100%}.bar-top .meter:empty{display:none}}
@@ -600,7 +601,6 @@ function askSupport(href) {
   return true;
 }
 function supportNote(href) {
-  const l = lessonsAll().find(x => x.id === href.slice(8).split('/')[0]);
   let d = $('#fnote');
   if (!d) {
     d = document.createElement('dialog'); d.id = 'fnote'; d.className = 'fnote';
@@ -608,9 +608,18 @@ function supportNote(href) {
     d.addEventListener('click', ev => { if (ev.target === d) d.close(); });
     document.body.appendChild(d);
   }
+  /* 11.12: спершу питаємо «Чи було корисно?». «Так» — у тому ж вікні нагадування про оплату (PayPal);
+     «Ні» — одразу до уроку, без прохання про гроші. */
+  d.innerHTML = `<div class="fnote-in"><button type="button" class="fnote-x" data-fn="x" aria-label="Закрити">×</button><h2 id="fnote-h">Чи було корисно?</h2><div class="uf"><button type="button" class="btn go uf-y" data-fn="yes" data-href="${esc(href)}">Так</button><button type="button" class="sp-next uf-n" data-fn="no" data-href="${esc(href)}">Ні</button></div></div>`;
+  d.removeAttribute('aria-describedby');
+  d.showModal(); d.querySelector('[data-fn=yes]').focus();
+}
+function payNote(href) {
+  const l = lessonsAll().find(x => x.id === href.slice(8).split('/')[0]), d = $('#fnote');
   const go = l ? `${verbOf(l)} урок ${esc(l.n)}` : 'Почати урок';
+  d.setAttribute('aria-describedby', 'fnote-p');
   d.innerHTML = `<div class="fnote-in"><button type="button" class="fnote-x" data-fn="x" aria-label="Закрити">×</button><h2 id="fnote-h">Памʼятаєш обіцянку?</h2><p id="fnote-p">Курс безкоштовний. Якщо він тобі подобається і дає результат, підтримай нас будь-якою сумою.</p><div class="sp"><div class="sp-b"><a class="sp-pp" data-fn="pp" data-href="${esc(href)}" href="${esc(PP_URL)}" target="_blank" rel="noopener noreferrer"><span>Підтримати через</span>${PP_LOGO}</a><p class="sp-cc"><span class="cc cc-v" aria-hidden="true">VISA</span><span class="cc" aria-hidden="true">${MC_SVG}</span>або карткою</p></div><figure class="pp-qr" aria-hidden="true">${PP_QR}<figcaption>або скануй телефоном</figcaption></figure></div><button type="button" class="sp-next" data-fn="next" data-href="${esc(href)}">${go}&nbsp;<span aria-hidden="true">↓</span></button></div>`;
-  d.showModal(); d.querySelector('[data-fn=next]').focus(); ppLoad();
+  d.querySelector('[data-fn=pp]').focus(); ppLoad();
 }
 /* PayPal Donate SDK (https://developer.paypal.com/sdk/donate/): the donation opens in a PayPal
    pop-up over the site instead of a new tab. The script loads only when the support window opens.
@@ -702,10 +711,12 @@ document.addEventListener('change', e => { if (e.target.id !== 'fnote-ok') retur
 document.addEventListener('click', e => {
   const f = e.target.closest && e.target.closest('[data-fn]');
   if (f) {
-    e.stopPropagation(); const d = $('#fnote'); d.close(); const k = f.dataset.fn;
+    e.stopPropagation(); const k = f.dataset.fn;
+    if (k === 'yes') { payNote(f.dataset.href); return; }
+    const d = $('#fnote'); d.close();
     if (k === 'go') { P.fn = Date.now(); P.pay = { on: true, t: P.fn }; save(); location.hash = f.dataset.href; }
     else if (k === 'pp') { if (ppOpen()) e.preventDefault(); location.hash = f.dataset.href; }
-    else if (k === 'next') location.hash = f.dataset.href;
+    else if (k === 'next' || k === 'no') location.hash = f.dataset.href;
     return;
   }
   const a = e.target.closest && e.target.closest('a[href^="#lesson-"]');

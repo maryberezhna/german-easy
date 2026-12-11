@@ -466,6 +466,9 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 @keyframes fnIn{from{opacity:0;transform:translateY(8px)}}
 .fnote-c{font-size:18px;margin-top:2px}.fnote-c input{margin-top:2px}
 .fnote .go:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+/* 11.12 phone: brand and theme button in one row, progress meter (if any) on its own row below */
+@media (max-width:760px){.bt-r{display:contents}.bar-top .brand{order:0}.bt-r>:not(.meter){order:1;margin-left:auto}.bar-top .meter{order:2;flex:1 1 100%}.bar-top .meter:empty{display:none}}
+.eyebrow.hook{text-wrap:balance}
 .rm-d{border:0;margin:0;padding:0;min-width:0}.rm-d legend{padding:0;margin-bottom:8px;font-weight:700}.rm-d div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .rm-d label{position:relative}.rm-d input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
 .rm-d span{display:grid;place-items:center;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700;font-size:15px}
@@ -774,7 +777,7 @@ function renderHome() {
   const view = [
     () => {
       const mine = lv(pk.level);
-      return `<div class="frame"><p class="eyebrow hook">Тобі треба зошит, ручка, трошки простору і твого часу</p><h1>Німецька <span style="white-space:nowrap">A1–A2</span> <em>з&nbsp;нуля</em></h1></div>
+      return `<div class="frame"><p class="eyebrow hook">Тобі треба зошит, ручка, трошки простору і&nbsp;твого часу</p><h1>Німецька <span style="white-space:nowrap">A1–A2</span> <em>з&nbsp;нуля</em></h1></div>
     <div class="hero2"><div><p class="lead">Для тих, хто втомився від складних порталів для вивчення німецької, безкінечних відео і постійного клікання по вправах.</p>
       <ul class="facts"><li><b>Вивчай прямо зараз</b> і дуже просто.</li><li>Це крута і проста <b>база сучасної німецької розмовної мови</b>.</li><li><b>Додаткові ресурси й посилання</b> надаємо в кінці кожного уроку.</li></ul></div>
     <section class="today" aria-labelledby="today-h"><h2 id="today-h">Що проходимо сьогодні?</h2>

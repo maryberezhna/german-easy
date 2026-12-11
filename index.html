@@ -347,7 +347,7 @@ ul.facts li{position:relative;padding-left:24px}ul.facts li::before{content:"";p
 .pgr .pgr-door{padding:0 14px}
 @media(pointer:coarse){.pgr a,.pgr button{min-height:44px}.pgr .pgr-prev,.pgr .pgr-next{width:44px}}
 /* 11.12 «а у такому форматі покажи»: folder tabs on a grey strip, white sheet, huge title, one thin rule */
-:root{--page:light-dark(#fafafa,#17181b);--fold:light-dark(#cfcfcf,#2b2c31);--f0:light-dark(#ffd9c4,#5b3a2a);--f1:light-dark(#c8e6fb,#21465d);--f2:light-dark(#dcfc84,#435419);--f3:light-dark(#fff0a6,#56501f);--paper:var(--page);--sheet:var(--page);--bandh:68px;--sh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 52' preserveAspectRatio='none'%3E%3Cpath d='M0 52C9 52 12 47 14.5 41L21.5 11C23 5 26 0 30 0V52Z'/%3E%3C/svg%3E")}
+:root{--page:light-dark(#fafafa,#17181b);--fold:light-dark(#cfcfcf,#2b2c31);--f0:light-dark(#ffd9c4,#5b3a2a);--f1:light-dark(#c8e6fb,#21465d);--f2:light-dark(#dcfc84,#435419);--f3:light-dark(#fff0a6,#56501f);--f4:light-dark(#e4dcff,#3b3157);--paper:var(--page);--sheet:var(--page);--bandh:68px;--sh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 52' preserveAspectRatio='none'%3E%3Cpath d='M0 52C9 52 12 47 14.5 41L21.5 11C23 5 26 0 30 0V52Z'/%3E%3C/svg%3E")}
 html,body,html:has(.lm){background:var(--page)}
 .dv{display:block}.dv>.tab,.rail{display:none}.pg{display:block;background:var(--page)}
 .mtabs{display:flex;align-items:flex-end;position:sticky;top:0;z-index:6;height:var(--bandh);padding:0 calc(clamp(18px,3.2vw,60px) + 34px);background:var(--fold);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
@@ -440,6 +440,15 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 @keyframes fnIn{from{opacity:0;transform:translateY(8px)}}
 .fnote-c{font-size:18px;margin-top:2px}.fnote-c input{margin-top:2px}
 .fnote .go:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+/* 11.12 вкладка «Написати нам» */
+.wr{display:grid;gap:8px;max-width:640px;margin-top:6px}
+.wr-l{font-weight:600;font-size:16px;margin-top:10px}.wr-o{font-weight:400;font-size:14px;color:var(--muted)}
+.wr textarea,.wr input[type=text]{box-sizing:border-box;width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1.5px solid var(--frame);border-radius:12px;padding:12px 14px}
+.wr textarea{resize:vertical;min-height:170px}
+.wr textarea:focus-visible,.wr input[type=text]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wr .go{min-height:54px;font-size:18px;margin-top:14px}.wr .go:disabled{opacity:.5;cursor:progress}
+.wr-hp{position:absolute;left:-9999px;width:1px;height:1px}
+.wr-s{margin:0;min-height:1.5em;font-size:16px}
 </style>
 </head>
 <body>
@@ -514,6 +523,22 @@ function freeNote(href) {
   d.showModal(); d.querySelector('#fnote-ok').focus();
 }
 /* 11.12: «Почати урок» у вікні працює лише після галочки «Обіцяю» */
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'wr') return;
+  e.preventDefault();
+  const f = e.target, s = $('#wr-s'), m = f.message.value.trim(), b = f.querySelector('[type=submit]');
+  if (!m) { s.textContent = 'Спершу напиши повідомлення.'; f.message.focus(); return; }
+  if (f.botcheck.checked) return;
+  b.disabled = true; s.textContent = 'Надсилаю…';
+  try {
+    const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ access_key: FB_KEY, subject: 'німецька.просто: нове повідомлення', from_name: 'німецька.просто', message: m, contact: f.contact.value.trim() || '—', page: location.href }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.success) throw new Error('send');
+    f.reset(); s.textContent = 'Дякуємо! Повідомлення надіслано.';
+  } catch (er) { s.textContent = 'Не вдалося надіслати. Спробуй ще раз трохи пізніше.'; }
+  b.disabled = false;
+});
 document.addEventListener('change', e => { if (e.target.id !== 'fnote-ok') return; const g = document.querySelector('#fnote [data-fn=go]'); if (g) g.disabled = !e.target.checked; });
 document.addEventListener('click', e => {
   const f = e.target.closest && e.target.closest('[data-fn]');
@@ -582,7 +607,11 @@ const isDone = id => doneSteps(id).every(Boolean);
 function pickLesson() { return (state.pick && L(state.pick)) || nextLesson(); }
 function nextLesson() { return lessonsAll().find(l => !isDone(l.id)) || lessonsAll()[0]; }
 const pl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
-const TC = ['--f0', '--f1', '--f2', '--f3', '--f0', '--f1', '--f2', '--f3'];
+const TC = ['--f0', '--f1', '--f2', '--f3', '--f4', '--f1', '--f2', '--f3'];
+/* 11.12 вкладка «Написати нам»: листи йдуть через Web3Forms на пошту, якої на сторінці не видно.
+   Поки ключа немає, на сайті вкладки нема (порожня форма була б фальшивими дверима); у Claude — для перегляду. */
+const FB_KEY = '';
+const FB_ON = !!FB_KEY || !!window.claude;
 const two = i => String(i + 1).padStart(2, '0');
 function tabHTML(p, i, cur) {
   const tag = p.href ? 'a' : 'button', at = p.href ? `href="${p.href}"` : `type="button" data-${p.kind}="${p.val}"`;
@@ -635,11 +664,12 @@ function renderHome() {
     { label: 'Чому', href: '#why' },
     { label: 'Як це працює', href: '#how' },
     { label: 'План курсу', href: '#plan' },
+    ...(FB_ON ? [{ label: 'Написати нам', href: '#write' }] : []),
   ];
   const view = [
     () => {
       const mine = lv(pk.level);
-      return `<div class="frame"><p class="eyebrow hook">Тобі треба зошит, ручка і до 40&nbsp;хв твого часу</p><h1>Німецька <span style="white-space:nowrap">A1–A2</span> <em>з&nbsp;нуля</em></h1></div>
+      return `<div class="frame"><p class="eyebrow hook">Тобі треба зошит, ручка і трошки твого часу</p><h1>Німецька <span style="white-space:nowrap">A1–A2</span> <em>з&nbsp;нуля</em></h1></div>
     <div class="hero2"><div><p class="lead">Для тих, хто втомився від складних порталів для вивчення німецької, безкінечних відео і постійного клікання по вправах.</p>
       <ul class="facts"><li><b>Вивчай прямо зараз</b> і дуже просто.</li><li>Це крута і проста <b>база сучасної німецької розмовної мови</b>.</li><li><b>Додаткові ресурси й посилання</b> надаємо в кінці кожного уроку.</li></ul></div>
     <section class="today" aria-labelledby="today-h"><h2 id="today-h">Що проходимо сьогодні?</h2>
@@ -673,6 +703,17 @@ function renderHome() {
     () => `<div class="frame"><h2>План курсу</h2></div>
     <p class="sit">Проходь уроки по черзі. Сюди можна повернутися, щоб повторити пройдене.</p>
     <div class="lvls">${['A1', 'A2'].map(k => `<section class="sec"><div class="lv"><h2>Рівень ${k}</h2><span class="meta">${lv(k).length} уроків · ${fmt(lv(k).reduce((s, l) => s + l.words.length, 0))} слів</span></div><ul class="ls">${lv(k).map(lessonRow).join('')}</ul></section>`).join('')}</div>`,
+    () => `<div class="frame"><h2>Написати нам</h2></div>
+    <p class="sit">Пиши що хочеш: що сподобалось, що незрозуміло, чого бракує.</p>
+    <form class="wr" id="wr" novalidate>
+      <label class="wr-l" for="wr-m">Повідомлення</label>
+      <textarea id="wr-m" name="message" rows="7" maxlength="5000" required></textarea>
+      <label class="wr-l" for="wr-c">Куди відповісти <span class="wr-o">необовʼязково</span></label>
+      <input id="wr-c" name="contact" type="text" maxlength="200" autocomplete="email" placeholder="пошта або нік у Telegram">
+      <input type="checkbox" name="botcheck" class="wr-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn go" type="submit">Надіслати</button>
+      <p class="wr-s" id="wr-s" role="status" aria-live="polite"></p>
+    </form>`,
   ];
   const hp = Math.min(state.hp || 0, pages.length - 1);
   const door = hp === 0 ? '' : `<a class="sdoor" href="#lesson-${esc(pk.id)}" aria-label="${verbOf(pk)} урок ${esc(pk.n)} рівня ${esc(pk.level)}: ${esc(pk.title)}"><span class="lvc">${esc(pk.level)}</span><span class="vb">${verbOf(pk)} урок</span><span class="vs">Урок</span> ${esc(pk.n)} <span aria-hidden="true">↓</span></a>`;
@@ -829,8 +870,8 @@ function route() {
     }
     state.view = 'lesson'; state.lesson = l;
   } else {
-    if (h && !['home', 'why', 'how', 'plan'].includes(h)) { h = 'home'; history.replaceState(null, '', '#home'); }
-    state.view = 'home'; state.lesson = null; state.hp = { why: 1, how: 2, plan: 3 }[h] || 0; state.from = ['why', 'how', 'plan'].includes(h) ? h : 'home';
+    if (h && !['home', 'why', 'how', 'plan', ...(FB_ON ? ['write'] : [])].includes(h)) { h = 'home'; history.replaceState(null, '', '#home'); }
+    state.view = 'home'; state.lesson = null; state.hp = { why: 1, how: 2, plan: 3, write: 4 }[h] || 0; state.from = ['why', 'how', 'plan', 'write'].includes(h) ? h : 'home';
     state.here = was.view === 'lesson' && h === 'plan' ? was.id : null;
   }
   const now = { view: state.view, id: state.lesson && state.lesson.id, pos: posOf() };

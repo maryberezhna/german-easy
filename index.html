@@ -730,21 +730,40 @@ function mark(id, k) { const x = P.l[id] || {}; if (x[k]) return; x[k] = true; x
 
 /* ---------- audio ---------- */
 let voiceDe = null, tts = null, dict = null, dictDenied = false;
-function pickVoice() { try { const vs = speechSynthesis.getVoices(); voiceDe = vs.find(v => /^de[-_]DE/i.test(v.lang) && /google|premium|enhanced|anna|helena|petra/i.test(v.name)) || vs.find(v => /^de[-_]DE/i.test(v.lang)) || vs.find(v => /^de/i.test(v.lang)) || null; } catch (e) {} }
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+/* 12.12 «нема озвучки слів»: speak even when the browser lists no German voice (lang hint), re-read voices on click, dodge Chrome's cancel→speak drop, keep utterances alive until they end */
+const SS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function' ? window.speechSynthesis : null;
+function pickVoice() { try { const vs = SS.getVoices(); voiceDe = vs.find(v => /^de[-_]DE/i.test(v.lang) && /google|premium|enhanced|anna|helena|petra/i.test(v.name)) || vs.find(v => /^de[-_]DE/i.test(v.lang)) || vs.find(v => /^de/i.test(v.lang)) || null; } catch (e) {} }
+if (SS) { pickVoice(); SS.addEventListener ? SS.addEventListener('voiceschanged', pickVoice) : (SS.onvoiceschanged = pickVoice); }
 cu('tts').then(t => { tts = t; });
-let playingEl = null;
+let playingEl = null, liveUtts = [], sayTimer = 0;
 function playOn(el) { if (playingEl) playingEl.classList.remove('playing'); playingEl = el || null; if (el) el.classList.add('playing'); }
 function playOff(el) { if (el) el.classList.remove('playing'); if (playingEl === el) playingEl = null; }
+function utt(text) { const u = new SpeechSynthesisUtterance(text); if (voiceDe) u.voice = voiceDe; u.lang = voiceDe ? voiceDe.lang : 'de-DE'; u.rate = rate; return u; }
+function speakWeb(texts, el) {
+  if (!voiceDe) pickVoice();
+  const busy = SS.speaking || SS.pending; if (busy) SS.cancel();
+  clearTimeout(sayTimer);
+  const go = () => {
+    try { SS.resume(); } catch (e) {}
+    const us = texts.map(utt); liveUtts = us; let started = false;
+    const last = us[us.length - 1];
+    us[0].onstart = () => { started = true; };
+    last.onend = () => { playOff(el); if (liveUtts === us) liveUtts = []; };
+    us.forEach(u => { u.onerror = ev => { playOff(el); if (ev && ev.error && !/interrupted|canceled/.test(ev.error)) toast('Не вдалося озвучити. Перевір гучність або встанови німецький голос у налаштуваннях пристрою.'); }; });
+    playOn(el); us.forEach(u => SS.speak(u));
+    if (!voiceDe) setTimeout(() => { if (!started && !SS.speaking && liveUtts === us) { playOff(el); toast('Браузер не озвучує німецьку. Встанови німецький голос у налаштуваннях пристрою або відкрий сайт у Chrome чи Safari.'); } }, 2500);
+  };
+  busy ? (sayTimer = setTimeout(go, 60)) : go();
+}
 function say(text, el) {
-  if (voiceDe) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = voiceDe; u.lang = voiceDe.lang; u.rate = rate; u.onend = u.onerror = () => playOff(el); playOn(el); speechSynthesis.speak(u); return; }
-  if (tts) { playOn(el); tts.speak(text, { language: 'de', rate }).catch(e => { if (e && e.code === 'not_granted') toast('Озвучення вимкнене в налаштуваннях Claude'); }).finally(() => playOff(el)); return; }
-  toast('У цьому браузері немає німецького голосу. Спробуй Chrome або Safari.');
+  if (tts && !voiceDe) { playOn(el); tts.speak(text, { language: 'de', rate }).catch(e => { if (e && e.code === 'not_granted') toast('Озвучення вимкнене в налаштуваннях Claude'); }).finally(() => playOff(el)); return; }
+  if (SS) { speakWeb([text], el); return; }
+  toast('Цей браузер не вміє озвучувати текст. Спробуй Chrome або Safari.');
 }
 function sayAll(lines) {
-  if (voiceDe) { speechSynthesis.cancel(); for (const l of lines) { const u = new SpeechSynthesisUtterance(l.de); u.voice = voiceDe; u.lang = voiceDe.lang; u.rate = rate; speechSynthesis.speak(u); } return; }
-  if (tts) { const who = [...new Set(lines.map(l => l.who))]; const vo = ['airy', 'rounded', 'glassy', 'buttery']; tts.speak(lines.map(l => ({ text: l.de, voice: vo[who.indexOf(l.who) % 4], language: 'de' })), { rate }).catch(() => {}); return; }
-  toast('У цьому браузері немає німецького голосу.');
+  if (tts && !voiceDe) { const who = [...new Set(lines.map(l => l.who))]; const vo = ['airy', 'rounded', 'glassy', 'buttery']; tts.speak(lines.map(l => ({ text: l.de, voice: vo[who.indexOf(l.who) % 4], language: 'de' })), { rate }).catch(() => {}); return; }
+  if (SS) { speakWeb(lines.map(l => l.de), null); return; }
+  toast('Цей браузер не вміє озвучувати текст.');
 }
 let live = { i: -1, buf: '', part: '', listening: false };
 cu('dictation').then(d => {

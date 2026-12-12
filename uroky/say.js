@@ -1,7 +1,9 @@
-/* 12.12 «нема озвучки слів»: на статичних сторінках уроків кожне німецьке слово і речення озвучується по кліку (Web Speech API) */
+/* 12.12 озвучка на статичних сторінках уроків: записаний mp3 (/audio/<fnv1a32>.mp3, голос Thorsten, CC0); якщо файлу нема — браузерний голос */
 (function () {
-  var SS = window.speechSynthesis;
-  if (!SS || typeof SpeechSynthesisUtterance !== 'function') return;
+  var SS = window.speechSynthesis && typeof SpeechSynthesisUtterance === 'function' ? window.speechSynthesis : null;
+  var player = new Audio(), seq = 0;
+  function norm(t) { return t.normalize('NFC').replace(/\s+—\s+/g, ', ').replace(/\s+/g, ' ').trim(); }
+  function key(t) { var b = new TextEncoder().encode(norm(t)), h = 0x811c9dc5, i; for (i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   var voice = null, cur = null, timer = 0;
   function pick() {
     try {
@@ -14,12 +16,23 @@
       voice = best || de || any;
     } catch (e) {}
   }
-  pick();
-  if (SS.addEventListener) SS.addEventListener('voiceschanged', pick); else SS.onvoiceschanged = pick;
+  if (SS) pick();
+  if (!SS) {} else if (SS.addEventListener) SS.addEventListener('voiceschanged', pick); else SS.onvoiceschanged = pick;
   function off(el) { if (el) el.classList.remove('playing'); if (cur === el) cur = null; }
   function speak(el) {
-    var text = (el.textContent || '').replace(/\s+—\s+/g, ', ').trim();
+    var text = norm(el.textContent || '');
     if (!text) return;
+    var my = ++seq;
+    if (cur) off(cur);
+    if (SS && (SS.speaking || SS.pending)) SS.cancel();
+    cur = el; el.classList.add('playing');
+    player.onended = function () { if (my === seq) off(el); };
+    player.onerror = function () { if (my !== seq) return; seq++; off(el); speakTTS(el, text); };
+    player.src = '/audio/' + key(text) + '.mp3';
+    var pr = player.play(); if (pr && pr.catch) pr.catch(function (e) { if (my === seq && e && e.name !== 'AbortError') player.onerror(); });
+  }
+  function speakTTS(el, text) {
+    if (!SS) return;
     if (!voice) pick();
     var busy = SS.speaking || SS.pending;
     if (busy) SS.cancel();

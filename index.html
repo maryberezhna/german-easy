@@ -755,15 +755,35 @@ function speakWeb(texts, el) {
   };
   busy ? (sayTimer = setTimeout(go, 60)) : go();
 }
-function say(text, el) {
+/* 12.12 «ти не додав голос»: записані mp3 (Piper, голос Thorsten, CC0) для кожного слова й речення курсу — звучить на будь-якому пристрої; браузерний голос лише запасний */
+function audioKey(t) { t = t.normalize('NFC').replace(/\s+—\s+/g, ', ').replace(/\s+/g, ' ').trim(); let h = 0x811c9dc5; for (const b of new TextEncoder().encode(t)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+const player = new Audio(); player.preload = 'auto'; let playSeq = 0;
+function playFiles(texts, el, fallback) {
+  const seq = ++playSeq; let i = 0;
+  if (SS && (SS.speaking || SS.pending)) SS.cancel();
+  playOn(el);
+  const next = () => {
+    if (seq !== playSeq) return;
+    if (i >= texts.length) { playOff(el); return; }
+    const t = texts[i++];
+    player.onended = next;
+    player.onerror = () => { if (seq !== playSeq) return; playSeq++; playOff(el); fallback(texts.slice(i - 1)); };
+    player.src = 'audio/' + audioKey(t) + '.mp3'; player.playbackRate = rate < 0.85 ? 0.75 : 1;
+    const pr = player.play(); if (pr && pr.catch) pr.catch(err => { if (seq === playSeq && err && err.name !== 'AbortError') player.onerror(); });
+  };
+  next();
+}
+function sayTTS(text, el) {
   if (tts && !voiceDe) { playOn(el); tts.speak(text, { language: 'de', rate }).catch(e => { if (e && e.code === 'not_granted') toast('Озвучення вимкнене в налаштуваннях Claude'); }).finally(() => playOff(el)); return; }
   if (SS) { speakWeb([text], el); return; }
-  toast('Цей браузер не вміє озвучувати текст. Спробуй Chrome або Safari.');
+  toast('Не вдалося озвучити. Перевір інтернет і гучність.');
 }
+function say(text, el) { playFiles([text], el, rest => sayTTS(rest[0], el)); }
 function sayAll(lines) {
-  if (tts && !voiceDe) { const who = [...new Set(lines.map(l => l.who))]; const vo = ['airy', 'rounded', 'glassy', 'buttery']; tts.speak(lines.map(l => ({ text: l.de, voice: vo[who.indexOf(l.who) % 4], language: 'de' })), { rate }).catch(() => {}); return; }
-  if (SS) { speakWeb(lines.map(l => l.de), null); return; }
-  toast('Цей браузер не вміє озвучувати текст.');
+  playFiles(lines.map(l => l.de), null, rest => {
+    if (tts && !voiceDe) { tts.speak(rest.map(t => ({ text: t, language: 'de' })), { rate }).catch(() => {}); return; }
+    if (SS) speakWeb(rest, null);
+  });
 }
 let live = { i: -1, buf: '', part: '', listening: false };
 cu('dictation').then(d => {

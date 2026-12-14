@@ -181,7 +181,7 @@ textarea{min-height:90px;resize:vertical}
 .vw{all:unset;cursor:pointer;font:700 19px/1.3 "Onest",system-ui,sans-serif;color:var(--ink);overflow-wrap:anywhere}
 .vw small{display:block;font-weight:400;font-size:13px;line-height:1.35;color:var(--muted);margin-top:1px}
 .vw:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-.vu{font-size:18px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.vu{font-size:18px;line-height:1.3;color:var(--muted);overflow-wrap:break-word}
 .vh{margin:34px 0 0;font-size:22px;font-weight:700}
 .vx{list-style:none;margin:10px 0 0;padding:0;columns:2 380px;column-gap:44px;max-width:1200px}
 .vx li{break-inside:avoid;padding:10px 0;border-top:1px solid var(--line)}
@@ -289,7 +289,7 @@ ul.facts li{position:relative;padding-left:24px}ul.facts li::before{content:"";p
 .vocab{display:block;columns:2 340px;column-gap:14px}.vocab .vc{break-inside:avoid;margin:0 0 14px}
 .dl{display:block;columns:2 400px;column-gap:36px}.dl li{break-inside:avoid}
 .tasks{display:block;max-width:860px}
-.vw{overflow-wrap:break-word;hyphens:auto}
+.vw{overflow-wrap:break-word;hyphens:manual}
 .ls a.cur .t{color:var(--teal)}.ls a[data-here]{background:color-mix(in srgb,var(--t1) 60%,transparent)}
 .nx{font-size:13px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.05em}
 .okm{font-weight:800;color:var(--ok)}
@@ -512,7 +512,21 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 /* 14.12 «я не розумію перекладу нема»: German forms on the left, their Ukrainian on the right, right under the word and its translation */
 .vocab .vf,.vocab .vfu,.vocab .vn{display:block;margin-top:-7px;font-size:13px;line-height:1.35;color:var(--muted)}
 .vocab .vf{padding-left:calc(19px * 1.45);overflow-wrap:break-word}
-.vocab .vfu{overflow-wrap:anywhere}
+.vocab .vfu{overflow-wrap:break-word}
+/* 14.12 «щоб слова на телефоні не ламались посередині»: on a narrow sheet a word card is one column — the German word with its forms, then the translation —
+   so a long word (Personalpronomen, Wiedersehen) gets the whole width and lines wrap only between words; no automatic hyphenation */
+@container paper (max-width:560px){
+  .vocab .vc{grid-template-columns:minmax(0,1fr);row-gap:0;padding:8px 18px}
+  .vocab .vc li{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"w" "f" "u" "fu" "n";padding:9px 0}
+  .vocab .vc li+li{border-top:1px solid var(--line)}
+  .vocab .vw{grid-area:w}.vocab .vf{grid-area:f}.vocab .vu{grid-area:u}.vocab .vfu{grid-area:fu}.vocab .vn{grid-area:n}
+  .vocab .vc li>span[aria-hidden]{display:none}
+  .vocab .vf,.vocab .vfu,.vocab .vn{margin-top:0}
+  .vocab .vu,.vocab .vfu,.vocab .vn{padding-left:calc(19px * 1.45)}
+  .vocab .vu{margin-top:3px}
+}
+.vh-row{margin-top:34px}.vh-row .vh{margin:0}
+@container paper (max-width:560px){.nums{grid-template-columns:fit-content(38%) minmax(0,1fr)}.nums .nn{white-space:normal}.nums .vw{hyphens:manual;-webkit-hyphens:manual;font-size:17px}}
 </style>
 </head>
 <body>
@@ -969,11 +983,15 @@ function idiomsHTML(l) {
   const I = l.idioms || []; if (!I.length) return '';
   return `<section class="idi"><h2 class="vh2">Фразеологізми</h2>${I.map(x => `<figure class="idm"><button class="idm-de" type="button" data-say="${esc(x.de)}">${esc(x.de)}</button><figcaption><span class="idm-uk">${esc(x.uk)}</span>${x.lit ? `<span class="idm-lit">Дослівно: ${esc(x.lit)}</span>` : ''}</figcaption></figure>`).join('')}</section>`;
 }
+// 14.12 «щоб слова на телефоні не ламались посередині»: a long number word may wrap only where German splits it —
+// after «hundert», «tausend» or «und» (neunzehnhundert-achtundneunzig), with a soft hyphen, never at a random letter; words under 15 letters move whole.
+function numWrap(t) { return String(t).replace(/\p{L}{15,}/gu, w => w.replace(/(hundert|tausend|(?<!h)und)(?=\p{L}{3,})/gu, '$1\u00AD')); }
 function numbersHTML(l) {
   const N = l.nums; if (!N || !(N.items || []).length) return '';
-  return `<h3 class="vh">Числа: ${esc(N.h)}</h3>
-  <ul class="vc nums">${N.items.map(x => `<li><span class="nn">${esc(x.n)}</span><button class="vw" type="button" lang="de" data-say="${esc(x.de)}">${esc(x.de)}</button><span class="vu${state.hideUk ? ' hid' : ''}">${esc(x.w || '')}</span></li>`).join('')}</ul>
-  <ul class="vx">${N.items.map(x => `<li><button class="d" type="button" data-say="${esc(x.ex)}">${esc(x.ex)}</button><span class="u${state.hideUk ? ' hid' : ''}">${esc(x.uk)}</span></li>`).join('')}</ul>`;
+  // 14.12 «де озвучити всі числа» + «чого тут приклади про курс, склади короткі пару речень з числами»
+  return `<div class="sh vh-row"><h3 class="vh">Числа: ${esc(N.h)}</h3><button class="btn ghost sm" type="button" data-act="say-nums">${IC.spk} Озвучити всі числа</button></div>
+  <ul class="vc nums">${N.items.map(x => `<li><span class="nn">${esc(x.n)}</span><button class="vw" type="button" lang="de" data-say="${esc(x.de)}">${esc(numWrap(x.de))}</button><span class="vu${state.hideUk ? ' hid' : ''}">${esc(x.w || '')}</span></li>`).join('')}</ul>
+  <ul class="vx">${(N.sent || N.items).map(x => `<li><button class="d" type="button" data-say="${esc(x.ex)}">${esc(x.ex)}</button><span class="u${state.hideUk ? ' hid' : ''}">${esc(x.uk)}</span></li>`).join('')}</ul>`;
 }
 function resourcesHTML(l) {
   const R = l.res || []; if (!R.length) return '';
@@ -1008,12 +1026,12 @@ function stepWords(l) {
   for (let i = 0; i < W.length; i += per) cards.push(W.slice(i, i + per));
   return `<p class="l-sit">${esc(l.situation)}</p>
   <div class="sh"><h2>Словник</h2><div class="row"><button class="btn ghost sm" type="button" data-act="hide-uk" aria-pressed="${hide}">${hide ? 'Показати переклад' : 'Сховати переклад'}</button>${speedSeg()}</div></div>
-  <p class="nb"><b>У зошит</b>Перепиши словник теми: слово з артиклем і формами, переклад і приклад. Потім сховай переклад і перевір себе. Натисни на слово чи речення — його буде озвучено.</p>
+  <p class="nb"><b>У зошит</b>Перепиши словник теми: слово з артиклем, форми і переклад. Потім сховай переклад і перевір себе. Натисни на слово чи речення — його буде озвучено.</p>
   ${g ? `<details class="tip gr" open><summary>Граматика: ${esc(g.title)}</summary><div class="gr-b"><p>${esc(g.text)}</p><div class="gr-ex">${(g.examples || []).map(e => `<p class="ex">${esc(e)}</p>`).join('')}</div></div></details>` : ''}
   ${howHTML()}
   <div class="vocab">${cards.map(c => `<ul class="vc">${c.map(w => `<li><button class="vw" type="button" lang="de" data-say="${esc(w.de)}">${wordHTML(w.de)}</button><span class="vu${hide ? ' hid' : ''}">${esc(w.uk)}</span>${w.forms ? `<small class="vf" lang="de">${esc(w.forms)}</small><small class="vfu${hide ? ' hid' : ''}">${esc(formsUk(w))}</small>` : ''}${w.note ? `<span aria-hidden="true"></span><small class="vn${hide ? ' hid' : ''}">${esc(w.note)}</small>` : ''}</li>`).join('')}</ul>`).join('')}</div>
-  <h3 class="vh">Приклади</h3>
-  <ul class="vx">${W.filter(w => w.ex).map(w => `<li><button class="d" type="button" data-say="${esc(w.ex)}">${esc(w.ex)}</button><span class="u${hide ? ' hid' : ''}">${esc(w.ex_uk)}</span></li>`).join('')}</ul>
+  ${l.easy ? '' : `<h3 class="vh">Приклади</h3>
+  <ul class="vx">${W.filter(w => w.ex).map(w => `<li><button class="d" type="button" data-say="${esc(w.ex)}">${esc(w.ex)}</button><span class="u${hide ? ' hid' : ''}">${esc(w.ex_uk)}</span></li>`).join('')}</ul>`}
   ${numbersHTML(l)}`;
 }
 function resHTML(l, i) {
@@ -1023,9 +1041,17 @@ function resHTML(l, i) {
 }
 function stepSpeak(l) {
   const hasMic = !!dict && !dictDenied, showUk = !!state.showUk.all;
+  // 14.12 «поєднати у 2-3 діалоги … 1 прям простий 2 більш складний»
+  const easy = l.easy ? `<h3 class="vh">Діалог 1 · простий</h3>
+  <div class="row"><button class="btn ghost sm" type="button" data-act="say-all" data-d="easy">${IC.spk} Весь діалог</button></div>
+  <ol class="lines">${l.easy.map(ln => `<li><span class="who">${esc(ln.who)}</span><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="de" style="flex:1">${esc(ln.de)}</span>
+      <button class="icon" type="button" data-say="${esc(ln.de)}" aria-label="Послухати репліку">${IC.spk}</button></div>
+      ${showUk ? `<span class="exu">${esc(ln.uk)}</span>` : ''}</li>`).join('')}</ol>
+  <h3 class="vh">Діалог 2 · складніший</h3>` : '';
   return `<h2>Читаю й кажу</h2>
   <p>Послухай репліку і прочитай її вголос.${hasMic ? ' Натисни мікрофон — сторінка покаже, які слова почула. Натисни ще раз, щоб зупинити.' : ''}</p>
-  <div class="row"><button class="btn ghost sm" type="button" data-act="say-all">${IC.spk} Весь діалог</button>${speedSeg()}<button class="btn ghost sm" type="button" data-act="uk-all" aria-pressed="${showUk}">${showUk ? 'Сховати переклад' : 'Показати переклад'}</button></div>
+  <div class="row">${l.easy ? '' : `<button class="btn ghost sm" type="button" data-act="say-all">${IC.spk} Весь діалог</button>`}${speedSeg()}<button class="btn ghost sm" type="button" data-act="uk-all" aria-pressed="${showUk}">${showUk ? 'Сховати переклад' : 'Показати переклад'}</button></div>
+  ${easy}${l.easy ? `<div class="row"><button class="btn ghost sm" type="button" data-act="say-all">${IC.spk} Весь діалог</button></div>` : ''}
   <ol class="lines">${l.dialogue.map((ln, i) => {
     const rec = live.i === i && live.listening;
     return `<li><span class="who">${esc(ln.who)}</span><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="de" style="flex:1">${esc(ln.de)}</span>
@@ -1185,7 +1211,8 @@ document.addEventListener('click', e => {
   if (act === 'theme') { setTheme(); return; }
   if (act === 'hide-uk') { state.hideUk = !state.hideUk; renderStep(); }
   else if (act === 'words-done') { mark(l.id, 'v'); goStep(1); }
-  else if (act === 'say-all') sayAll(l.dialogue);
+  else if (act === 'say-all') sayAll(b.dataset.d === 'easy' ? l.easy : l.dialogue);
+  else if (act === 'say-nums') sayAll(l.nums.items.map(x => ({ de: x.de, who: '' })));
   else if (act === 'uk-all') { state.showUk.all = !state.showUk.all; renderStep(); }
   else if (act === 'speak-done') { mark(l.id, 's'); goStep(2); }
   else if (act === 'dict-open') { state.dict.open = true; renderStep(); }

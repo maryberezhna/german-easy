@@ -1042,16 +1042,15 @@ function resHTML(l, i) {
 function stepSpeak(l) {
   const hasMic = !!dict && !dictDenied, showUk = !!state.showUk.all;
   // 14.12 «поєднати у 2-3 діалоги … 1 прям простий 2 більш складний»
-  const easy = l.easy ? `<h3 class="vh">Діалог 1 · простий</h3>
-  <div class="row"><button class="btn ghost sm" type="button" data-act="say-all" data-d="easy">${IC.spk} Весь діалог</button></div>
+  const easy = l.easy ? `<div class="sh vh-row"><h3 class="vh">Діалог 1 · простий</h3><button class="btn ghost sm" type="button" data-act="say-all" data-d="easy">${IC.spk} Весь діалог</button></div>
   <ol class="lines">${l.easy.map(ln => `<li><span class="who">${esc(ln.who)}</span><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="de" style="flex:1">${esc(ln.de)}</span>
       <button class="icon" type="button" data-say="${esc(ln.de)}" aria-label="Послухати репліку">${IC.spk}</button></div>
       ${showUk ? `<span class="exu">${esc(ln.uk)}</span>` : ''}</li>`).join('')}</ol>
-  <h3 class="vh">Діалог 2 · складніший</h3>` : '';
+  <div class="sh vh-row"><h3 class="vh">Діалог 2 · складніший</h3><button class="btn ghost sm" type="button" data-act="say-all">${IC.spk} Весь діалог</button></div>` : '';
   return `<h2>Читаю й кажу</h2>
   <p>Послухай репліку і прочитай її вголос.${hasMic ? ' Натисни мікрофон — сторінка покаже, які слова почула. Натисни ще раз, щоб зупинити.' : ''}</p>
   <div class="row">${l.easy ? '' : `<button class="btn ghost sm" type="button" data-act="say-all">${IC.spk} Весь діалог</button>`}${speedSeg()}<button class="btn ghost sm" type="button" data-act="uk-all" aria-pressed="${showUk}">${showUk ? 'Сховати переклад' : 'Показати переклад'}</button></div>
-  ${easy}${l.easy ? `<div class="row"><button class="btn ghost sm" type="button" data-act="say-all">${IC.spk} Весь діалог</button></div>` : ''}
+  ${easy}
   <ol class="lines">${l.dialogue.map((ln, i) => {
     const rec = live.i === i && live.listening;
     return `<li><span class="who">${esc(ln.who)}</span><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="de" style="flex:1">${esc(ln.de)}</span>

@@ -498,6 +498,21 @@ html:has(.lm),html:has(.lm) body{background:var(--page)}
 .wr .go{min-height:54px;font-size:18px;margin-top:14px}.wr .go:disabled{opacity:.5;cursor:progress}
 .wr-hp{position:absolute;left:-9999px;width:1px;height:1px}
 .wr-s{margin:0;min-height:1.5em;font-size:16px}
+/* 14.12 «не дуже зрозуміло що це сіреньке»: «Як читати словник» — зразок картки з підписаним сірим рядком і поясненням поруч */
+.tip.how{padding:14px 20px;border:1px solid var(--line);border-radius:6px;background:var(--cream);margin-top:14px}
+.how-l{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.how-l li{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:8px 24px;align-items:center}
+.how-w{display:block;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:4px}
+.how-w b{display:block;font-size:19px;line-height:1.3}
+.how-w small{display:block;font-size:13px;line-height:1.35;color:var(--muted);margin-top:1px}
+.how-w em{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--sq1);color:var(--ink);font:600 12px/1.6 "Onest",system-ui,sans-serif;font-style:normal;white-space:nowrap}
+.how-t{line-height:1.5;max-width:64ch}
+.how-f{margin:14px 0 2px;line-height:1.5;max-width:72ch}
+@media (max-width:700px){.how-l li{grid-template-columns:minmax(0,1fr)}.how-l li+li{padding-top:12px;border-top:1px solid var(--line)}}
+/* 14.12 «я не розумію перекладу нема»: German forms on the left, their Ukrainian on the right, right under the word and its translation */
+.vocab .vf,.vocab .vfu,.vocab .vn{display:block;margin-top:-7px;font-size:13px;line-height:1.35;color:var(--muted)}
+.vocab .vf{padding-left:calc(19px * 1.45);overflow-wrap:break-word}
+.vocab .vfu{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -778,11 +793,11 @@ function showLive() { const el = document.getElementById('res-' + live.i); if (e
 /* ---------- helpers ---------- */
 let tT = 0; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('show'), 3200); }
 function artOf(de) { if (/\(Pl\.\)/.test(de)) return 'pl'; const m = /^(der|die|das)\s/.exec(de); return m ? m[1] : ''; }
+// 14.12 «а чому die тут не світиться»: every article is coloured, not only the first one —
+// der Ausländer / die Ausländerin, der/die Bekannte, der Euro, der Cent, das Datum und die Jahreszahlen.
 function wordHTML(de) {
-  const m = /^((?:der|die|das)(?:\s*\/\s*(?:der|die|das))*)\s+(.*)$/.exec(de);
-  if (!m) return esc(de);
-  const arts = m[1].split(/\s*\/\s*/).map(a => `<span class="a ${/\(Pl\.\)/.test(de) ? 'pl' : a}">${a}</span>`).join('/');
-  return `${arts} ${esc(m[2])}`;
+  const pl = /\(Pl\.\)/.test(de);
+  return esc(de).replace(/(^|\/\s*|,\s*|\bund\s+)(der|die|das)(?=[\s/])/g, (m, pre, a) => `${pre}<span class="a ${pl ? 'pl' : a}">${a}</span>`);
 }
 const norm = s => s.toLowerCase().replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\s+/g, ' ').trim();
 function align(target, heard) {
@@ -964,6 +979,29 @@ function resourcesHTML(l) {
   const R = l.res || []; if (!R.length) return '';
   return `<section class="res-l"><h2 class="vh2">Додаткові ресурси</h2><ul>${R.map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><span>${esc(x.d)}${x.reg ? ' Потрібна реєстрація.' : ''}</span></li>`).join('')}</ul></section>`;
 }
+// 14.12 «не дуже зрозуміло що це сіреньке … приклад як читати і користуватися»: a key to the grey line under each word,
+// open until the learner closes it once (remembered in localStorage).
+const HOW = 'de-a1a2-how';
+function howHTML() {
+  let open = true; try { open = localStorage.getItem(HOW) !== '0'; } catch (e) {}
+  return `<details class="tip how" data-how${open ? ' open' : ''}><summary>Як читати словник</summary>
+  <ul class="how-l">
+    <li><span class="how-w" lang="de"><b><span class="a das">das</span> Land</b><small>die Länder <em lang="uk">множина</em></small></span><span class="how-t">Сірим під іменником — множина. Одна країна — <i lang="de">das Land</i>, кілька — <i lang="de">die Länder</i>. У множині артикль завжди <i lang="de">die</i>.</span></li>
+    <li><span class="how-w" lang="de"><b>kommen</b><small>kommt, ist gekommen <em lang="uk">він · минулий час</em></small></span><span class="how-t">Сірим під дієсловом — дві форми. Як сказати про нього чи неї: <i lang="de">er kommt</i> — він приходить. Минулий час: <i lang="de">er ist gekommen</i> — він прийшов. Якщо форм три (<i lang="de">ist, war, ist gewesen</i>), середня — теж минулий: <i lang="de">er war</i> — він був.</span></li>
+    <li><span class="how-w" lang="de"><b>groß</b><small>größer, am größten <em lang="uk">більший · найбільший</em></small></span><span class="how-t">Сірим під прикметником — порівняння: <i lang="de">größer</i> — більший, <i lang="de">am größten</i> — найбільший.</span></li>
+  </ul>
+  <p class="how-f">Колір артикля — це рід: <span class="a der">der</span> чоловічий, <span class="a die">die</span> жіночий, <span class="a das">das</span> середній. У зошит пиши рядком: <i lang="de">das Land, die Länder</i> — країна.</p>
+</details>`;
+}
+document.addEventListener('toggle', e => {
+  if (e.target.matches && e.target.matches('details[data-how]')) try { localStorage.setItem(HOW, e.target.open ? '1' : '0'); } catch (x) {}
+}, true);
+// 14.12 «я не розумію перекладу нема»: the grey forms line gets its Ukrainian in the right column (kommt, ist gekommen → приходить, прийшов);
+// a noun's plural is marked «множина», since the word's own translation stands right above it.
+function formsUk(w) {
+  if (w.forms_uk) return w.forms_uk;
+  return !w.group && /^(der|die|das)[ /]/.test(w.de) && /^die /.test(w.forms || '') ? 'множина' : '';
+}
 function stepWords(l) {
   const g = l.grammar, hide = !!state.hideUk, W = l.words;
   const per = Math.ceil(W.length / Math.ceil(W.length / 10)), cards = [];
@@ -972,7 +1010,8 @@ function stepWords(l) {
   <div class="sh"><h2>Словник</h2><div class="row"><button class="btn ghost sm" type="button" data-act="hide-uk" aria-pressed="${hide}">${hide ? 'Показати переклад' : 'Сховати переклад'}</button>${speedSeg()}</div></div>
   <p class="nb"><b>У зошит</b>Перепиши словник теми: слово з артиклем і формами, переклад і приклад. Потім сховай переклад і перевір себе. Натисни на слово чи речення — його буде озвучено.</p>
   ${g ? `<details class="tip gr" open><summary>Граматика: ${esc(g.title)}</summary><div class="gr-b"><p>${esc(g.text)}</p><div class="gr-ex">${(g.examples || []).map(e => `<p class="ex">${esc(e)}</p>`).join('')}</div></div></details>` : ''}
-  <div class="vocab">${cards.map(c => `<ul class="vc">${c.map(w => `<li><button class="vw" type="button" lang="de" data-say="${esc(w.de)}">${wordHTML(w.de)}${w.forms ? `<small>${esc(w.forms)}</small>` : ''}</button><span class="vu${hide ? ' hid' : ''}">${esc(w.uk)}${w.note ? `<small class="vn">${esc(w.note)}</small>` : ''}</span></li>`).join('')}</ul>`).join('')}</div>
+  ${howHTML()}
+  <div class="vocab">${cards.map(c => `<ul class="vc">${c.map(w => `<li><button class="vw" type="button" lang="de" data-say="${esc(w.de)}">${wordHTML(w.de)}</button><span class="vu${hide ? ' hid' : ''}">${esc(w.uk)}</span>${w.forms ? `<small class="vf" lang="de">${esc(w.forms)}</small><small class="vfu${hide ? ' hid' : ''}">${esc(formsUk(w))}</small>` : ''}${w.note ? `<span aria-hidden="true"></span><small class="vn${hide ? ' hid' : ''}">${esc(w.note)}</small>` : ''}</li>`).join('')}</ul>`).join('')}</div>
   <h3 class="vh">Приклади</h3>
   <ul class="vx">${W.map(w => `<li><button class="d" type="button" data-say="${esc(w.ex)}">${esc(w.ex)}</button><span class="u${hide ? ' hid' : ''}">${esc(w.ex_uk)}</span></li>`).join('')}</ul>
   ${numbersHTML(l)}`;

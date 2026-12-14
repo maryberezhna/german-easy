@@ -24,6 +24,7 @@ h2{margin:48px 0 14px;font-size:clamp(24px,3vw,30px);line-height:1.15;letter-spa
 table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.45}
 th,td{padding:10px 14px 10px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.how{margin:-4px 0 14px;font-size:16px;line-height:1.5;color:var(--muted);max-width:72ch}
 td.de{font-weight:700;white-space:nowrap}td small{display:block;font-weight:400;font-size:14px;color:var(--muted);white-space:normal}
 td .t{display:block;color:var(--muted)}
 .lst{margin:0;padding:0;list-style:none}.lst li{padding:10px 0;border-top:1px solid var(--line)}.lst b{display:block}.lst span{display:block;color:var(--muted)}

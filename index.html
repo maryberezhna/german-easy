@@ -1013,7 +1013,7 @@ function stepWords(l) {
   ${howHTML()}
   <div class="vocab">${cards.map(c => `<ul class="vc">${c.map(w => `<li><button class="vw" type="button" lang="de" data-say="${esc(w.de)}">${wordHTML(w.de)}</button><span class="vu${hide ? ' hid' : ''}">${esc(w.uk)}</span>${w.forms ? `<small class="vf" lang="de">${esc(w.forms)}</small><small class="vfu${hide ? ' hid' : ''}">${esc(formsUk(w))}</small>` : ''}${w.note ? `<span aria-hidden="true"></span><small class="vn${hide ? ' hid' : ''}">${esc(w.note)}</small>` : ''}</li>`).join('')}</ul>`).join('')}</div>
   <h3 class="vh">Приклади</h3>
-  <ul class="vx">${W.map(w => `<li><button class="d" type="button" data-say="${esc(w.ex)}">${esc(w.ex)}</button><span class="u${hide ? ' hid' : ''}">${esc(w.ex_uk)}</span></li>`).join('')}</ul>
+  <ul class="vx">${W.filter(w => w.ex).map(w => `<li><button class="d" type="button" data-say="${esc(w.ex)}">${esc(w.ex)}</button><span class="u${hide ? ' hid' : ''}">${esc(w.ex_uk)}</span></li>`).join('')}</ul>
   ${numbersHTML(l)}`;
 }
 function resHTML(l, i) {

@@ -1118,6 +1118,7 @@ function route() {
   const was = { view: state.view, id: state.lesson && state.lesson.id, pos: posOf() };
   let h = location.hash.replace('#', '');
   const m = /^lesson-([^/]+)(?:\/([1-4]))?$/.exec(h);
+  if (m && !L(m[1]) && L(m[1] + '-1')) { m[1] += '-1'; history.replaceState(null, '', '#lesson-' + m[1] + (m[2] ? '/' + m[2] : '')); }  // old links to a whole topic open its part 1
   if (m && L(m[1])) {
     const l = L(m[1]);
     if (!state.lesson || state.lesson.id !== l.id) { state.dict = { off: 0, open: false }; state.showUk = {}; }
@@ -1259,7 +1260,12 @@ addEventListener('touchend', e => {
 
 /* ---------- load ---------- */
 fetch('course.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
-  const cnt = {}; for (const l of d.lessons) { l.n = cnt[l.level] = (cnt[l.level] || 0) + 1; l.words.forEach((w, i) => { w.id = w.id || l.id + '-' + i; }); }
+  // 14.12 «поділи на дві частини»: a topic is two lessons (a1-01-1, a1-01-2), numbered «1.1» and «1.2»
+  const cnt = {}; for (const l of d.lessons) { if ((l.part || 1) === 1) cnt[l.level] = (cnt[l.level] || 0) + 1; l.n = l.part ? cnt[l.level] + '.' + l.part : cnt[l.level]; l.words.forEach((w, i) => { w.id = w.id || l.id + '-' + i; }); }
+  // progress made in a whole topic before the split counts for both of its parts
+  let moved = false;
+  for (const l of d.lessons) if (l.base && P.l[l.base] && !P.l[l.id]) { P.l[l.id] = { ...P.l[l.base] }; moved = true; }
+  if (moved) save();
   C = d; route();
 }).catch(() => { $('#app').innerHTML = '<p class="loading">Не вдалося завантажити уроки. Онови сторінку.</p>'; });
 }

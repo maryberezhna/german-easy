@@ -780,12 +780,38 @@ cu('tts').then(t => { tts = t; });
 let playingEl = null;
 function playOn(el) { if (playingEl) playingEl.classList.remove('playing'); playingEl = el || null; if (el) el.classList.add('playing'); }
 function playOff(el) { if (el) el.classList.remove('playing'); if (playingEl === el) playingEl = null; }
+// 23.12 «додати озвучку всіх слів у блоці»: reads the topic's words one after another, the current word turns coral; a second tap stops.
+// Elements are looked up by index, because renderStep() may redraw the list while it plays.
+let wordsRun = null;
+const wordEl = i => document.querySelectorAll('.vocab .vw')[i];
+function wordsBtn() { const b = $('[data-act="say-words"]'); if (b) b.innerHTML = wordsRun ? `${IC.stop} Зупинити` : `${IC.spk} Озвучити всі слова`; }
+function wordsEnd() { if (!wordsRun) return; wordsRun = null; playOn(null); wordsBtn(); }
+function stopWords() { if (!wordsRun) return; wordsEnd(); if (voiceDe) speechSynthesis.cancel(); }
+async function sayWords(words) {
+  if (wordsRun) { stopWords(); return; }
+  if (!voiceDe && !tts) { toast('У цьому браузері немає німецького голосу. Спробуй Chrome або Safari.'); return; }
+  const run = wordsRun = { u: [] };
+  const on = i => { if (wordsRun === run) playOn(wordEl(i)); };
+  if (voiceDe) {
+    speechSynthesis.cancel();
+    run.u = words.map((w, i) => { const u = new SpeechSynthesisUtterance(w); u.voice = voiceDe; u.lang = voiceDe.lang; u.rate = rate; u.onstart = () => on(i); return u; });
+    run.u[words.length - 1].onend = () => { if (wordsRun === run) wordsEnd(); };
+    run.u.forEach(u => { u.onerror = () => { if (wordsRun === run) stopWords(); }; speechSynthesis.speak(u); });
+    wordsBtn(); return;
+  }
+  wordsBtn();
+  try { for (let i = 0; i < words.length && wordsRun === run; i++) { on(i); await tts.speak(words[i], { language: 'de', rate }); } }
+  catch (e) { if (e && e.code === 'not_granted') toast('Озвучення вимкнене в налаштуваннях Claude'); }
+  if (wordsRun === run) wordsEnd();
+}
 function say(text, el) {
+  stopWords();
   if (voiceDe) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = voiceDe; u.lang = voiceDe.lang; u.rate = rate; u.onend = u.onerror = () => playOff(el); playOn(el); speechSynthesis.speak(u); return; }
   if (tts) { playOn(el); tts.speak(text, { language: 'de', rate }).catch(e => { if (e && e.code === 'not_granted') toast('Озвучення вимкнене в налаштуваннях Claude'); }).finally(() => playOff(el)); return; }
   toast('У цьому браузері немає німецького голосу. Спробуй Chrome або Safari.');
 }
 function sayAll(lines) {
+  stopWords();
   if (voiceDe) { speechSynthesis.cancel(); for (const l of lines) { const u = new SpeechSynthesisUtterance(l.de); u.voice = voiceDe; u.lang = voiceDe.lang; u.rate = rate; speechSynthesis.speak(u); } return; }
   if (tts) { const who = [...new Set(lines.map(l => l.who))]; const vo = ['airy', 'rounded', 'glassy', 'buttery']; tts.speak(lines.map(l => ({ text: l.de, voice: vo[who.indexOf(l.who) % 4], language: 'de' })), { rate }).catch(() => {}); return; }
   toast('У цьому браузері немає німецького голосу.');
@@ -1029,6 +1055,7 @@ function stepWords(l) {
   <p class="nb"><b>У зошит</b>Перепиши словник теми: слово з артиклем, форми і переклад. Потім сховай переклад і перевір себе. Натисни на слово чи речення — його буде озвучено.</p>
   ${g ? `<details class="tip gr" open><summary>Граматика: ${esc(g.title)}</summary><div class="gr-b"><p>${esc(g.text)}</p><div class="gr-ex">${(g.examples || []).map(e => `<p class="ex">${esc(e)}</p>`).join('')}</div></div></details>` : ''}
   ${howHTML()}
+  <div class="sh vh-row"><h3 class="vh">Слова теми</h3><button class="btn ghost sm" type="button" data-act="say-words">${wordsRun ? `${IC.stop} Зупинити` : `${IC.spk} Озвучити всі слова`}</button></div>
   <div class="vocab">${cards.map(c => `<ul class="vc">${c.map(w => `<li><button class="vw" type="button" lang="de" data-say="${esc(w.de)}">${wordHTML(w.de)}</button><span class="vu${hide ? ' hid' : ''}">${esc(w.uk)}</span>${w.forms ? `<small class="vf" lang="de">${esc(w.forms)}</small><small class="vfu${hide ? ' hid' : ''}">${esc(formsUk(w))}</small>` : ''}${w.note ? `<span aria-hidden="true"></span><small class="vn${hide ? ' hid' : ''}">${esc(w.note)}</small>` : ''}</li>`).join('')}</ul>`).join('')}</div>
   ${l.easy ? '' : `<h3 class="vh">Приклади</h3>
   <ul class="vx">${W.filter(w => w.ex).map(w => `<li><button class="d" type="button" data-say="${esc(w.ex)}">${esc(w.ex)}</button><span class="u${hide ? ' hid' : ''}">${esc(w.ex_uk)}</span></li>`).join('')}</ul>`}
@@ -1114,6 +1141,7 @@ state.from = 'home';
 
 /* ---------- routing ---------- */
 function route() {
+  stopWords();
   const was = { view: state.view, id: state.lesson && state.lesson.id, pos: posOf() };
   let h = location.hash.replace('#', '');
   const m = /^lesson-([^/]+)(?:\/([1-4]))?$/.exec(h);
@@ -1212,6 +1240,7 @@ document.addEventListener('click', e => {
   if (act === 'hide-uk') { state.hideUk = !state.hideUk; renderStep(); }
   else if (act === 'words-done') { mark(l.id, 'v'); goStep(1); }
   else if (act === 'say-all') sayAll(b.dataset.d === 'easy' ? l.easy : l.dialogue);
+  else if (act === 'say-words') sayWords(l.words.map(w => w.de));
   else if (act === 'say-nums') sayAll(l.nums.items.map(x => ({ de: x.de, who: '' })));
   else if (act === 'uk-all') { state.showUk.all = !state.showUk.all; renderStep(); }
   else if (act === 'speak-done') { mark(l.id, 's'); goStep(2); }

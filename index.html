@@ -1002,7 +1002,9 @@ function renderStep() {
     b.querySelector('i').textContent = dn && i !== s ? '✓' : String(i + 1);
   });
   const lk = $('#lk'); if (lk) lk.textContent = `${s + 1}/${STEPS.length} · ${STEPS[s]}`;
+  const y = window.scrollY; el.style.minHeight = el.offsetHeight + 'px';  // the page must not shrink and jump up while the step is redrawn
   el.innerHTML = (s === 0 ? stepWords(l) : s === 1 ? stepSpeak(l) : s === 2 ? stepWrite(l) : stepEnd(l)) + stepNav(l);
+  el.style.minHeight = ''; if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
 }
 function speedSeg() { return `<span class="seg" role="group" aria-label="Швидкість"><button type="button" data-rate="0.9" aria-pressed="${rate === 0.9}">Звичайно</button><button type="button" data-rate="0.7" aria-pressed="${rate === 0.7}">Повільно</button></span>`; }
 function idiomsHTML(l) {
@@ -1107,8 +1109,8 @@ function stepWrite(l) {
   <div class="tasks">${l.write.map((t, i) => { const s = state.write[l.id + ':' + i] || {}; return `<div class="task"><b>${i + 1}. ${esc(t.task)}</b>
     ${t.use && t.use.length ? `<div class="chips">${t.use.map(u => `<span class="chip">${esc(u)}</span>`).join('')}</div>` : ''}
     ${typed ? `<textarea id="wr-${i}" lang="de" spellcheck="false" aria-label="Твоє речення для перевірки">${esc(s.text || '')}</textarea>` : ''}
-    <div class="row">${typed ? `<button class="btn sm" type="button" data-check="${i}" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Перевіряю…' : 'Перевірити'}</button>` : ''}<button class="btn ghost sm" type="button" data-model="${i}">Показати зразок</button></div>
-    <div id="fb-${i}" aria-live="polite">${s.fb || ''}${s.model ? `<p class="note">Зразок: <i>${esc(t.model)}</i></p>` : ''}</div></div>`; }).join('')}</div>
+    <div class="row">${typed ? `<button class="btn sm" type="button" data-check="${i}" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Перевіряю…' : 'Перевірити'}</button>` : ''}<button class="btn ghost sm" type="button" data-model="${i}" aria-expanded="${!!s.model}" aria-controls="md-${i}">${s.model ? 'Сховати зразок' : 'Показати зразок'}</button></div>
+    <div id="fb-${i}" aria-live="polite">${s.fb || ''}<p class="note" id="md-${i}"${s.model ? '' : ' hidden'}>Зразок: <i>${esc(t.model)}</i></p></div></div>`; }).join('')}</div>
 `;
 }
 function render() {
@@ -1234,7 +1236,9 @@ document.addEventListener('click', e => {
     renderStep(); return;
   }
   if (b.dataset.check !== undefined) { checkWrite(+b.dataset.check); return; }
-  if (b.dataset.model !== undefined) { const k = l.id + ':' + b.dataset.model, s = state.write[k] = state.write[k] || {}; const ta = $('#wr-' + b.dataset.model); if (ta) s.text = ta.value; s.model = true; renderStep(); return; }
+  if (b.dataset.model !== undefined) { const k = l.id + ':' + b.dataset.model, s = state.write[k] = state.write[k] || {}; const ta = $('#wr-' + b.dataset.model); if (ta) s.text = ta.value;
+    // 23.12 «стрибає вверх і має сховати»: toggled in place, without redrawing the step, so the page stays where it is
+    s.model = !s.model; $('#md-' + b.dataset.model).hidden = !s.model; b.setAttribute('aria-expanded', s.model); b.textContent = s.model ? 'Сховати зразок' : 'Показати зразок'; return; }
   const act = b.dataset.act; if (!act) return;
   if (act === 'theme') { setTheme(); return; }
   if (act === 'hide-uk') { state.hideUk = !state.hideUk; renderStep(); }
